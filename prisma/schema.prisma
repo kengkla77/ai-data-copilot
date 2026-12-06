@@ -1,0 +1,232 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// Enums
+// ============================================================================
+
+enum Role {
+  ADMIN
+  DEMO_USER
+}
+
+enum DatasetStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum OrderStatus {
+  COMPLETED
+  PENDING
+  CANCELLED
+  REFUNDED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum CopilotMode {
+  DATA_SQL
+  DOCUMENT_QA
+  HYBRID
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+  TOOL
+}
+
+enum AiLogStatus {
+  SUCCESS
+  ERROR
+  BLOCKED
+}
+
+// ============================================================================
+// Auth & Users (Restricted: `ai_readonly` has NO access)
+// ============================================================================
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  role         Role     @default(DEMO_USER)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  datasets     Dataset[]
+  invoices     InvoiceDocument[]
+  chatSessions ChatSession[]
+  aiUsageLogs  AiUsageLog[]
+
+  @@index([role])
+  @@map("users")
+}
+
+// ============================================================================
+// Business Analytics Tables (`ai_readonly` has SELECT-ONLY access)
+// ============================================================================
+
+model Dataset {
+  id             String        @id @default(cuid())
+  name           String
+  description    String?       @db.Text
+  sourceFileName String        @map("source_file_name")
+  rowCount       Int           @default(0) @map("row_count")
+  status         DatasetStatus @default(PENDING)
+  uploadedById   String        @map("uploaded_by_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  uploadedBy   User          @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  salesRecords SalesRecord[]
+
+  @@index([uploadedById])
+  @@index([status])
+  @@map("datasets")
+}
+
+model SalesRecord {
+  id              String      @id @default(cuid())
+  datasetId       String      @map("dataset_id")
+  orderCode       String      @unique @map("order_code")
+  orderDate       DateTime    @map("order_date")
+  customerName    String      @map("customer_name")
+  customerSegment String      @map("customer_segment")
+  region          String
+  province        String
+  productSku      String      @map("product_sku")
+  productName     String      @map("product_name")
+  category        String
+  quantity        Int
+  unitPrice       Decimal     @map("unit_price") @db.Decimal(12, 2)
+  discountAmount  Decimal     @default(0) @map("discount_amount") @db.Decimal(12, 2)
+  totalAmount     Decimal     @map("total_amount") @db.Decimal(14, 2)
+  currency        String      @default("THB") @db.VarChar(8)
+  paymentMethod   String      @map("payment_method")
+  orderStatus     OrderStatus @default(COMPLETED) @map("order_status")
+  salesRep        String      @map("sales_rep")
+  notes           String?     @db.Text
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  dataset Dataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+
+  @@index([datasetId])
+  @@index([orderDate])
+  @@index([region, province])
+  @@index([category])
+  @@index([customerSegment])
+  @@index([orderStatus])
+  @@map("sales_records")
+}
+
+model InvoiceDocument {
+  id              String        @id @default(cuid())
+  invoiceNumber   String        @unique @map("invoice_number")
+  vendorName      String        @map("vendor_name")
+  vendorTaxId     String?       @map("vendor_tax_id") @db.VarChar(32)
+  customerName    String        @map("customer_name")
+  issueDate       DateTime      @map("issue_date")
+  dueDate         DateTime      @map("due_date")
+  subtotal        Decimal       @db.Decimal(14, 2)
+  vatAmount       Decimal       @map("vat_amount") @db.Decimal(14, 2)
+  totalAmount     Decimal       @map("total_amount") @db.Decimal(14, 2)
+  currency        String        @default("THB") @db.VarChar(8)
+  status          InvoiceStatus @default(ISSUED)
+  fileUrl         String?       @map("file_url")
+  rawText         String?       @map("raw_text") @db.LongText
+  extractedJson   Json?         @map("extracted_json")
+  confidenceScore Float?        @map("confidence_score")
+  uploadedById    String        @map("uploaded_by_id")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  uploadedBy User @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([uploadedById])
+  @@index([issueDate])
+  @@index([status])
+  @@index([vendorName])
+  @@map("invoice_documents")
+}
+
+// ============================================================================
+// Copilot Conversations & Telemetry (Restricted: `ai_readonly` has NO access)
+// ============================================================================
+
+model ChatSession {
+  id        String      @id @default(cuid())
+  userId    String      @map("user_id")
+  title     String
+  mode      CopilotMode @default(HYBRID)
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages    ChatMessage[]
+  aiUsageLogs AiUsageLog[]
+
+  @@index([userId, updatedAt])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id              String      @id @default(cuid())
+  sessionId       String      @map("session_id")
+  role            MessageRole
+  content         String      @db.LongText
+  generatedSql    String?     @map("generated_sql") @db.Text
+  queryResultMeta Json?       @map("query_result_meta")
+  citations       Json?
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@map("chat_messages")
+}
+
+model AiUsageLog {
+  id               String      @id @default(cuid())
+  userId           String      @map("user_id")
+  sessionId        String?     @map("session_id")
+  feature          String      @db.VarChar(64)
+  provider         String      @default("google-gemini") @db.VarChar(32)
+  model            String      @db.VarChar(64)
+  promptTokens     Int         @map("prompt_tokens")
+  completionTokens Int         @map("completion_tokens")
+  totalTokens      Int         @map("total_tokens")
+  /// Estimated cost in USD
+  cost             Decimal     @db.Decimal(10, 6)
+  /// End-to-end model latency in milliseconds
+  latency          Int
+  status           AiLogStatus @default(SUCCESS)
+  errorMessage     String?     @map("error_message") @db.Text
+  createdAt        DateTime    @default(now()) @map("created_at")
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session ChatSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([sessionId])
+  @@index([feature, createdAt])
+  @@index([model])
+  @@map("ai_usage_logs")
+}
