@@ -13,6 +13,8 @@ export interface Dictionary {
     menu: string;
     guardActive: string;
     guardSub: string;
+    demoSandboxBadge: string;
+    demoSandboxTooltip: string;
     rows: string;
     tokens: string;
     copy: string;

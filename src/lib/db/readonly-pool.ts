@@ -4,11 +4,13 @@ import mysql, {
   type Pool,
   type RowDataPacket,
 } from "mysql2/promise";
-import { getServerEnv } from "@/lib/env";
 import {
   validateAndSanitizeSql,
   type AllowedAiTable,
 } from "@/lib/ai/sql-guard";
+import { getServerEnv } from "@/lib/env";
+import { executeDemoReadOnlySql } from "./demo-store";
+import { isDemoMode } from "./mode";
 
 const globalForReadOnlyPool = globalThis as unknown as {
   aiReadOnlyPool: Pool | undefined;
@@ -54,7 +56,9 @@ export function getReadOnlyPool(): Pool {
   return pool;
 }
 
-export interface ReadOnlyQueryResult<TRow extends Record<string, unknown> = Record<string, unknown>> {
+export interface ReadOnlyQueryResult<
+  TRow extends Record<string, unknown> = Record<string, unknown>,
+> {
   rows: TRow[];
   columns: string[];
   rowCount: number;
@@ -66,9 +70,9 @@ export interface ReadOnlyQueryResult<TRow extends Record<string, unknown> = Reco
 }
 
 /**
- * Executes an AI-generated SQL query against the restricted `ai_readonly` pool.
- * Every query is validated and sanitized by `sql-guard` BEFORE touching MySQL,
- * and executed with a strict timeout.
+ * Executes an AI-generated SQL query against the restricted read-only plane.
+ * Every query is ALWAYS validated and dataset-scoped by `sql-guard` BEFORE
+ * execution—both in MySQL mode (`ai_readonly` pool) and in Demo Mode (AlaSQL).
  */
 export async function executeReadOnlyQuery<
   TRow extends Record<string, unknown> = Record<string, unknown>,
@@ -88,6 +92,20 @@ export async function executeReadOnlyQuery<
     datasetId: options?.datasetId,
     allowedTables: options?.allowedTables,
   });
+
+  if (isDemoMode()) {
+    const demoResult = executeDemoReadOnlySql<TRow>(validated.sql);
+    return {
+      rows: demoResult.rows,
+      columns: demoResult.columns,
+      rowCount: demoResult.rowCount,
+      sanitizedSql: validated.sql,
+      tables: validated.tables,
+      appliedLimit: validated.appliedLimit,
+      scopedDatasetId: validated.scopedDatasetId,
+      executionTimeMs: demoResult.executionTimeMs,
+    };
+  }
 
   const pool = getReadOnlyPool();
   const startedAt = performance.now();
@@ -120,6 +138,14 @@ export async function pingReadOnlyPool(): Promise<{
   latencyMs: number;
   currentUser?: string;
 }> {
+  if (isDemoMode()) {
+    return {
+      ok: true,
+      latencyMs: 1,
+      currentUser: "ai_readonly@demo-sandbox",
+    };
+  }
+
   const startedAt = performance.now();
   const pool = getReadOnlyPool();
   const [rows] = await pool.query<RowDataPacket[]>({

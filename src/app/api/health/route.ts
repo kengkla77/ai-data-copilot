@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
-import { pingReadOnlyPool, prisma } from "@/lib/db";
+import { isDemoMode, pingReadOnlyPool, prisma } from "@/lib/db";
 
 /**
  * Verifies both database connection planes:
- * 1. Main Prisma RW pool (`copilot_app`)
- * 2. Restricted `mysql2` read-only pool (`ai_readonly`)
+ * 1. Main Prisma RW pool (`copilot_app`, or Demo Sandbox in-memory adapter)
+ * 2. Restricted read-only SQL plane (`ai_readonly` mysql2 pool, or AlaSQL sandbox)
  */
 export async function GET() {
   try {
+    const demoMode = isDemoMode();
     const prismaStart = performance.now();
     await prisma.$queryRaw`SELECT 1`;
     const prismaLatencyMs = Math.round(performance.now() - prismaStart);
@@ -17,6 +18,7 @@ export async function GET() {
     return NextResponse.json(
       {
         status: "ok",
+        mode: demoMode ? "demo-sandbox" : "mysql",
         timestamp: new Date().toISOString(),
         databases: {
           prismaReadWrite: {

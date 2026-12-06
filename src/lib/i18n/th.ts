@@ -9,6 +9,9 @@ export const th: Dictionary = {
     menu: "เมนู",
     guardActive: "ระบบป้องกัน SQL ทำงานอยู่",
     guardSub: "MySQL 8.0 • พูล ai_readonly",
+    demoSandboxBadge: "Demo Sandbox (In-Memory SQL)",
+    demoSandboxTooltip:
+      "ทำงานในโหมดเดโมฐานข้อมูล SQL จำลองในหน่วยความจำ (AlaSQL) — รองรับ Docker MySQL 8.0 + ai_readonly เต็มรูปแบบเมื่อรันบนเซิร์ฟเวอร์จริง",
     rows: "แถว",
     tokens: "โทเคน",
     copy: "คัดลอก SQL",

@@ -217,6 +217,15 @@ ai-data-copilot/
 
 ---
 
+### Deploying to Vercel (Zero-Config Demo Sandbox)
+
+You can deploy this repository directly to Vercel **without provisioning an external MySQL database**:
+
+1. Import the repo into Vercel and set only `GEMINI_API_KEY` (and optionally `DEMO_MODE="true"`, `GEMINI_MODEL="gemini-3.5-flash-lite"`, `SESSION_SECRET`).
+2. When `DATABASE_URL` is omitted or `DEMO_MODE="true"`, the data adapter automatically switches to an in-memory **AlaSQL** sandbox pre-populated with the exact same Thai/English datasets—while still running every AI query through `sql-guard.ts` and showing a **"Demo Sandbox (In-Memory SQL)"** badge in the dashboard header.
+
+---
+
 ## Useful Scripts
 
 | Command | Description |

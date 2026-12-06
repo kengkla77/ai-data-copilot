@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   BarChart3,
   FileScan,
+  FlaskConical,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -29,9 +30,11 @@ function getInitials(name: string): string {
 
 export function SidebarNav({
   user,
+  demoMode = false,
   children,
 }: {
   user: SessionUser;
+  demoMode?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -243,6 +246,18 @@ export function SidebarNav({
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
               {t.common.guardActive} ({t.common.guardSub})
             </span>
+
+            {demoMode ? (
+              <span
+                title={t.common.demoSandboxTooltip}
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800"
+              >
+                <FlaskConical className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                <span className="truncate max-w-[180px] sm:max-w-none">
+                  {t.common.demoSandboxBadge}
+                </span>
+              </span>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-3">

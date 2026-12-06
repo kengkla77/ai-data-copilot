@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
+    "postinstall": "prisma generate",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "db:up": "docker compose up -d",
@@ -22,6 +23,7 @@
   "dependencies": {
     "@google/genai": "^2.32.0",
     "@prisma/client": "^6.19.3",
+    "alasql": "^4.23.5",
     "bcryptjs": "^3.0.3",
     "lucide-react": "^1.88.0",
     "mysql2": "^3.26.1",

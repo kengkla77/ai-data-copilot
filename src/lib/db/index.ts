@@ -1,3 +1,4 @@
+export { isDemoMode } from "./mode";
 export { prisma } from "./prisma";
 export {
   getReadOnlyPool,

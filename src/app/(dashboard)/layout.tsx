@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { requireCurrentUser } from "@/lib/auth/session";
+import { isDemoMode } from "@/lib/db";
 
 async function AuthenticatedDashboardShell({
   children,
@@ -8,7 +9,12 @@ async function AuthenticatedDashboardShell({
   children: React.ReactNode;
 }) {
   const user = await requireCurrentUser();
-  return <SidebarNav user={user}>{children}</SidebarNav>;
+  const demoMode = isDemoMode();
+  return (
+    <SidebarNav user={user} demoMode={demoMode}>
+      {children}
+    </SidebarNav>
+  );
 }
 
 export default function DashboardLayout({

@@ -9,6 +9,9 @@ export const en: Dictionary = {
     menu: "Menu",
     guardActive: "SQL Guardrail Active",
     guardSub: "MySQL 8.0 • ai_readonly pool",
+    demoSandboxBadge: "Demo Sandbox (In-Memory SQL)",
+    demoSandboxTooltip:
+      "Running in zero-config in-memory SQL sandbox (AlaSQL). Full Docker MySQL 8.0 + ai_readonly setup is included in the repository.",
     rows: "rows",
     tokens: "tokens",
     copy: "Copy SQL",
