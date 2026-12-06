@@ -178,7 +178,7 @@ ai-data-copilot/
 
 1. **Clone the repository and install dependencies**
    ```bash
-   git clone <your-repo-url> ai-data-copilot
+   git clone https://github.com/kengkla77/ai-data-copilot.git
    cd ai-data-copilot
    npm install
    ```
